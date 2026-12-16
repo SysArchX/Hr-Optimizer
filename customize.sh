@@ -6,8 +6,7 @@
 # Vol+/Vol- prompts with 15s timeout via getevent.
 # ============================================================
 
-: "${MODDIR:=/data/adb/modules/hr_optimizer}"
-[ -n "$MODDIR" ] || MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
+MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 
