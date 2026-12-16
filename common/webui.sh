@@ -543,6 +543,17 @@ cmd_dry_run() {
   esac
 }
 
+cmd_server_toggle() {
+  _vst_val="$(cfg_get server_enabled 0)"
+  if [ "$_vst_val" = "1" ]; then
+    cfg_set server_enabled 0
+    _ok "integração desativada"
+  else
+    cfg_set server_enabled 1
+    _ok "integração ativada (use server_set url https://... para configurar o URL)"
+  fi
+}
+
 cmd_server_set() {
   _vsp_kind="$1"
   _vsp_val="$2"
@@ -559,6 +570,14 @@ cmd_server_set() {
     *) _err "tipo invalido (enabled ou url)" ;;
   esac
 }
+
+cmd_server_toggle_help() {
+  printf 'Uso:\n'
+  printf '  server_toggle          - ativa/desativa integração do servidor\n'
+  printf '  server_set enabled 1   - força ativação\n'
+  printf '  server_set url https://...  - configura URL do servidor\n'
+}
+
 
 cmd_server_check_version() {
   if server_check_version; then
