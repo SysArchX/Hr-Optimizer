@@ -1,35 +1,35 @@
 #!/system/bin/sh
 # ============================================================
-# Hr-Optimizer - common/vps_sync.sh
-# Optional, opt-in VPS helpers. Disabled by default, short
+# Hr-Optimizer - common/server_sync.sh
+# Optional, opt-in server helpers. Disabled by default, short
 # timeouts, always falls back to the local behavior.
 #   - debloat_db remote update (validated before use)
 #   - lightweight version check (version.json)
 #   - manual, sanitized diagnostic report upload
 # ============================================================
 
-vps_enabled() {
-  [ "$(cfg_get vps_enabled 0)" = "1" ]
+server_enabled() {
+  [ "$(cfg_get server_enabled 0)" = "1" ]
 }
 
-vps_base_url() {
-  _vbu="$(cfg_get vps_url '')"
+server_base_url() {
+  _vbu="$(cfg_get server_url '')"
   printf '%s' "${_vbu%/}"
 }
 
-vps_valid_url() {
+server_valid_url() {
   case "$1" in
     https://?*) return 0 ;;
     *) return 1 ;;
   esac
 }
 
-vps_has_http() {
+server_has_http() {
   command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1
 }
 
-vps_http_get() {
-  # vps_http_get <url> <outfile> <timeout_s>
+server_http_get() {
+  # server_http_get <url> <outfile> <timeout_s>
   _vhg_url="$1"
   _vhg_out="$2"
   _vhg_to="${3:-10}"
@@ -44,8 +44,8 @@ vps_http_get() {
   return 127
 }
 
-vps_http_post() {
-  # vps_http_post <url> <file> <timeout_s>
+server_http_post() {
+  # server_http_post <url> <file> <timeout_s>
   _vhp_url="$1"
   _vhp_file="$2"
   _vhp_to="${3:-10}"
@@ -63,84 +63,84 @@ vps_http_post() {
   return 127
 }
 
-vps_check_version() {
-  if ! vps_enabled; then
-    VPS_MSG="Integração VPS desativada (opt-in necessário)"
+server_check_version() {
+  if ! server_enabled; then
+    SERVER_MSG="Server integration disabled (opt-in required)"
     return 1
   fi
-  _vcv_base="$(vps_base_url)"
-  if [ -z "$_vcv_base" ] || ! vps_valid_url "$_vcv_base"; then
-    VPS_MSG="URL HTTPS da VPS não configurada"
+  _vcv_base="$(server_base_url)"
+  if [ -z "$_vcv_base" ] || ! server_valid_url "$_vcv_base"; then
+    SERVER_MSG="HTTPS server URL not configured"
     return 1
   fi
-  if ! vps_has_http; then
-    VPS_MSG="curl/wget indisponível no aparelho"
+  if ! server_has_http; then
+    SERVER_MSG="curl/wget indisponível no aparelho"
     return 1
   fi
-  _vcv_tmp="$HR_DATA/vps_version.tmp"
-  if ! vps_http_get "$_vcv_base/version.json" "$_vcv_tmp" 8; then
+  _vcv_tmp="$HR_DATA/server_version.tmp"
+  if ! server_http_get "$_vcv_base/version.json" "$_vcv_tmp" 8; then
     rm -f "$_vcv_tmp" 2>/dev/null
-    VPS_MSG="Falha ao consultar version.json (offline ou timeout)"
+    SERVER_MSG="Falha ao consultar version.json (offline ou timeout)"
     return 1
   fi
   if ! hr_json_valid "$_vcv_tmp"; then
     rm -f "$_vcv_tmp" 2>/dev/null
-    VPS_MSG="version.json remoto inválido; mantendo versão local"
+    SERVER_MSG="version.json remoto inválido; mantendo versão local"
     return 1
   fi
-  VPS_LATEST="$(tr -d '\r\n' < "$_vcv_tmp" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
-  [ -n "$VPS_LATEST" ] || VPS_LATEST="desconhecida"
+  SERVER_LATEST="$(tr -d '\r\n' < "$_vcv_tmp" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+  [ -n "$SERVER_LATEST" ] || SERVER_LATEST="desconhecida"
   rm -f "$_vcv_tmp" 2>/dev/null
-  VPS_CURRENT="$HR_VERSION"
-  if [ "$VPS_LATEST" = "$HR_VERSION" ] || [ "$VPS_LATEST" = "v$HR_VERSION" ]; then
-    VPS_MSG="Você está na versão mais recente ($HR_VERSION)"
+  SERVER_CURRENT="$HR_VERSION"
+  if [ "$SERVER_LATEST" = "$HR_VERSION" ] || [ "$SERVER_LATEST" = "v$HR_VERSION" ]; then
+    SERVER_MSG="Você está na versão mais recente ($HR_VERSION)"
   else
-    VPS_MSG="Versão local $HR_VERSION; disponível na VPS: $VPS_LATEST"
+    SERVER_MSG="Versão local $HR_VERSION; disponível no servidor: $SERVER_LATEST"
   fi
-  hr_log INFO "VPS version check: $VPS_MSG"
+  hr_log INFO "server version check: $SERVER_MSG"
   return 0
 }
 
-vps_update_db() {
-  if ! vps_enabled; then
-    VPS_MSG="Integração VPS desativada (opt-in necessário)"
+server_update_db() {
+  if ! server_enabled; then
+    SERVER_MSG="Server integration disabled (opt-in required)"
     return 1
   fi
-  _vud_base="$(vps_base_url)"
-  if [ -z "$_vud_base" ] || ! vps_valid_url "$_vud_base"; then
-    VPS_MSG="URL HTTPS da VPS não configurada"
+  _vud_base="$(server_base_url)"
+  if [ -z "$_vud_base" ] || ! server_valid_url "$_vud_base"; then
+    SERVER_MSG="HTTPS server URL not configured"
     return 1
   fi
-  if ! vps_has_http; then
-    VPS_MSG="curl/wget indisponível no aparelho"
+  if ! server_has_http; then
+    SERVER_MSG="curl/wget indisponível no aparelho"
     return 1
   fi
-  _vud_tmp="$HR_DATA/vps_db.tmp"
-  if ! vps_http_get "$_vud_base/debloat_db.json" "$_vud_tmp" 12; then
+  _vud_tmp="$HR_DATA/server_db.tmp"
+  if ! server_http_get "$_vud_base/debloat_db.json" "$_vud_tmp" 12; then
     rm -f "$_vud_tmp" 2>/dev/null
-    VPS_MSG="Falha ao baixar debloat_db.json (offline ou timeout); base local intacta"
+    SERVER_MSG="Falha ao baixar debloat_db.json (offline ou timeout); base local intacta"
     return 1
   fi
   if ! hr_json_valid "$_vud_tmp"; then
     rm -f "$_vud_tmp" 2>/dev/null
-    VPS_MSG="JSON remoto inválido; base local preservada"
+    SERVER_MSG="JSON remoto inválido; base local preservada"
     return 1
   fi
   _vud_size="$(wc -c < "$_vud_tmp" 2>/dev/null | tr -d ' ')"
   if [ -z "$_vud_size" ] || [ "$_vud_size" -lt 100 ]; then
     rm -f "$_vud_tmp" 2>/dev/null
-    VPS_MSG="JSON remoto suspeito (muito pequeno); base local preservada"
+    SERVER_MSG="JSON remoto suspeito (muito pequeno); base local preservada"
     return 1
   fi
   mv "$_vud_tmp" "$HR_DATA/debloat_db_remote.json" 2>/dev/null
-  VPS_MSG="Banco de debloat remoto atualizado e validado ($(hr_fmt_kb $((_vud_size / 1024)))) ; base embutida intacta"
-  hr_log INFO "VPS debloat_db remoto atualizado: $_vud_size bytes"
+  SERVER_MSG="Banco de debloat remoto atualizado e validado ($(hr_fmt_kb $((_vud_size / 1024)))) ; base embutida intacta"
+  hr_log INFO "server debloat_db remote updated: $_vud_size bytes"
   return 0
 }
 
-vps_report_build() {
+server_report_build() {
   # Builds a sanitized plain-text report and echoes the file path.
-  _vrb_out="$HR_DATA/vps_report.txt"
+  _vrb_out="$HR_DATA/server_report.txt"
   _vrb_ts="$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
   {
     printf 'HR-OPTIMIZER DIAGNOSTIC REPORT\n'
@@ -161,9 +161,9 @@ vps_report_build() {
   printf '%s' "$_vrb_out"
 }
 
-vps_report_preview() {
+server_report_preview() {
   detect_oem
-  _vrp_f="$(vps_report_build)"
+  _vrp_f="$(server_report_build)"
   if [ -s "$_vrp_f" ]; then
     cat "$_vrp_f"
     return 0
@@ -171,34 +171,34 @@ vps_report_preview() {
   return 1
 }
 
-vps_report_send() {
+server_report_send() {
   # Must only be called after the user reviewed the preview and confirmed.
-  if ! vps_enabled; then
-    VPS_MSG="Integração VPS desativada (opt-in necessário)"
+  if ! server_enabled; then
+    SERVER_MSG="Server integration disabled (opt-in required)"
     return 1
   fi
-  _vrs_base="$(vps_base_url)"
-  if [ -z "$_vrs_base" ] || ! vps_valid_url "$_vrs_base"; then
-    VPS_MSG="URL HTTPS da VPS não configurada"
+  _vrs_base="$(server_base_url)"
+  if [ -z "$_vrs_base" ] || ! server_valid_url "$_vrs_base"; then
+    SERVER_MSG="HTTPS server URL not configured"
     return 1
   fi
-  if ! vps_has_http; then
-    VPS_MSG="curl/wget indisponível no aparelho"
+  if ! server_has_http; then
+    SERVER_MSG="curl/wget indisponível no aparelho"
     return 1
   fi
   detect_oem
-  _vrs_f="$(vps_report_build)"
+  _vrs_f="$(server_report_build)"
   if [ ! -s "$_vrs_f" ]; then
-    VPS_MSG="Falha ao montar relatório"
+    SERVER_MSG="Falha ao montar relatório"
     return 1
   fi
-  _vrs_resp="$(vps_http_post "$_vrs_base/report" "$_vrs_f" 10)"
+  _vrs_resp="$(server_http_post "$_vrs_base/report" "$_vrs_f" 10)"
   _vrs_rc=$?
   if [ "$_vrs_rc" -ne 0 ]; then
-    VPS_MSG="Falha ao enviar relatório (offline, timeout ou recusado pela VPS)"
+    SERVER_MSG="Falha ao enviar relatório (offline, timeout ou recusado pelo servidor)"
     return 1
   fi
-  VPS_MSG="Relatório sanitizado enviado"
-  hr_log INFO "relatório sanitizado enviado para a VPS"
+  SERVER_MSG="Relatório sanitizado enviado"
+  hr_log INFO "relatório sanitizado enviado para o servidor"
   return 0
 }

@@ -21,8 +21,8 @@ fi
 if [ -f "$MODDIR/common/game_tweaks.sh" ]; then
   . "$MODDIR/common/game_tweaks.sh"
 fi
-if [ -f "$MODDIR/common/vps_sync.sh" ]; then
-  . "$MODDIR/common/vps_sync.sh"
+if [ -f "$MODDIR/common/server_sync.sh" ]; then
+  . "$MODDIR/common/server_sync.sh"
 fi
 
 detect_oem
@@ -487,7 +487,7 @@ cmd_optimize() {
 }
 
 # ------------------------------------------------------------
-# dns / anim / dry_run / vps
+# dns / anim / dry_run / server
 # ------------------------------------------------------------
 cmd_dns() {
   _cd_mode="$1"
@@ -543,15 +543,15 @@ cmd_dry_run() {
   esac
 }
 
-cmd_vps_set() {
+cmd_server_set() {
   _vsp_kind="$1"
   _vsp_val="$2"
   case "$_vsp_kind" in
-    enabled) cfg_set vps_enabled "$_vsp_val" ;;
+    enabled) cfg_set server_enabled "$_vsp_val" ;;
     url)
-      if vps_valid_url "$_vsp_val"; then
-        cfg_set vps_url "$_vsp_val"
-        _ok "URL VPS configurada: $_vsp_val"
+      if server_valid_url "$_vsp_val"; then
+        cfg_set server_url "$_vsp_val"
+        _ok "URL do servidor configurada: $_vsp_val"
       else
         _err "url deve comecar com https://"
       fi
@@ -560,33 +560,33 @@ cmd_vps_set() {
   esac
 }
 
-cmd_vps_check_version() {
-  if vps_check_version; then
-    _ok "versao: ${VPS_MSG:-}"
+cmd_server_check_version() {
+  if server_check_version; then
+    _ok "versao: ${SERVER_MSG:-}"
   else
-    _err "check falhou" "${VPS_MSG:-}"
+    _err "check falhou" "${SERVER_MSG:-}"
   fi
 }
 
-cmd_vps_update_db() {
-  if vps_update_db; then
-    _ok "atualizacao do banco: ${VPS_MSG:-}"
+cmd_server_update_db() {
+  if server_update_db; then
+    _ok "atualizacao do banco: ${SERVER_MSG:-}"
   else
-    _err "atualizacao falhou" "${VPS_MSG:-erro desconhecido}"
+    _err "atualizacao falhou" "${SERVER_MSG:-erro desconhecido}"
   fi
 }
 
-cmd_vps_preview() {
+cmd_server_preview() {
   detect_oem
-  vps_report_preview
+  server_report_preview
   printf '\n'
 }
 
-cmd_vps_send() {
-  if vps_report_send; then
-    _ok "relatorio enviado: ${VPS_MSG:-}"
+cmd_server_send() {
+  if server_report_send; then
+    _ok "relatorio enviado: ${SERVER_MSG:-}"
   else
-    _err "envio falhou" "${VPS_MSG:-}"
+    _err "envio falhou" "${SERVER_MSG:-}"
   fi
 }
 
@@ -648,11 +648,11 @@ _cmd_main() {
     dns) cmd_dns "$@" ;;
     anim) cmd_anim "$@" ;;
     dry_run) cmd_dry_run "$@" ;;
-    vps_set) cmd_vps_set "$@" ;;
-    vps_check_version) cmd_vps_check_version "$@" ;;
-    vps_update_db) cmd_vps_update_db "$@" ;;
-    vps_preview) cmd_vps_preview "$@" ;;
-    vps_send) cmd_vps_send "$@" ;;
+    server_set) cmd_server_set "$@" ;;
+    server_check_version) cmd_server_check_version "$@" ;;
+    server_update_db) cmd_server_update_db "$@" ;;
+    server_preview) cmd_server_preview "$@" ;;
+    server_send) cmd_server_send "$@" ;;
     log_tail) cmd_log_tail "$@" ;;
     log_export) cmd_log_export "$@" ;;
     log_clear) cmd_log_clear "$@" ;;

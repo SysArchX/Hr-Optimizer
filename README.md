@@ -1,4 +1,4 @@
-# Hr-Optimizer v1.0.0
+# Hr-Optimizer
 
 Hr-Optimizer is an offline-first, OEM-aware Android module for Magisk, KernelSU and APatch. It debloats bloatware packages, tunes VM/memory/CPU/IO, boosts game performance and provides a native WebUI served through the host bridge (KsuWebUI / MMRL).
 
@@ -8,7 +8,7 @@ Hr-Optimizer is an offline-first, OEM-aware Android module for Magisk, KernelSU 
 - Tune `vm.*` settings, CPU governor/frequency limits, I/O scheduler and read-ahead.
 - Game booster: refresh rate limits, touch tweak, AOT (speed-profile) and game mode.
 - Offline WebUI with telemetry, package manager, presets, logs and maintenance actions.
-- VPS support is opt-in only: version check and database sync happen only when explicitly enabled.
+- Server support is opt-in only: version check and database sync happen only when explicitly enabled.
 
 ## Supported OEMs
 
@@ -30,7 +30,7 @@ Scripts at the module root:
 
 ## WebUI
 
-The WebUI lives in `webroot/` (`index.html`, `style.css`, `app.js`). It is designed for dark palette (#0D0F12 / #121417), cards (#23272F), monospace (JetBrains Mono / monospace) for metrics. It has 5 bottom tabs: Dashboard & Telemetria, Debloat & Package Manager, Game Booster, Maintenance & Cache and Advanced / VPS / Logs. Charts are SVG only. Telemetry polls every 2 seconds only when the tab is visible and the console is closed.
+The WebUI lives in `webroot/` (`index.html`, `style.css`, `app.js`). It is designed for dark palette (#0D0F12 / #121417), cards (#23272F), monospace (JetBrains Mono / monospace) for metrics. It has 5 bottom tabs: Dashboard & Telemetria, Debloat & Package Manager, Game Booster, Maintenance & Cache and Advanced / Server / Logs. Charts are SVG only. Telemetry polls every 2 seconds only when the tab is visible and the console is closed.
 
 The WebUI talks to the shell API in `common/webui.sh` through the host bridge (`window.ksu.exec` / `window.mmrl.exec`). Multi-line outputs (for example the debloat database) are base64 wrapped inside the command because the bridge may truncate output.
 
@@ -41,14 +41,14 @@ The WebUI talks to the shell API in `common/webui.sh` through the host bridge (`
 - Snapshots are taken before debloat batches; use undo (`undo_last`) to restore the last batch.
 - Overdrive mode is protected: whitelisting and cleaning are blocked while it is active.
 
-## VPS (opt-in)
+## Server (opt-in)
 
-VPS support is disabled by default. Enable with:
+Server support is disabled by default. Enable with:
 
-- `webui.sh vps_set enabled 1` (or via the WebUI Advanced tab).
-- Set the server URL with `vps_set url https://...`.
+- `webui.sh server_set enabled 1` (or via the WebUI Advanced tab).
+- Set the server URL with `server_set url https://...`.
 
-Then check version (`vps_check_version`) and update the debloat database (`vps_update_db`).
+Then check version (`server_check_version`) and update the debloat database (`server_update_db`).
 
 ## Validation performed
 

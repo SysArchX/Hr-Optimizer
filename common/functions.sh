@@ -714,7 +714,7 @@ hr_json_valid() {
 }
 
 # ------------------------------------------------------------
-# Log sanitizing (for optional VPS report)
+# Log sanitizing (for optional server report)
 # ------------------------------------------------------------
 sanitize_text() {
   sed -E \
