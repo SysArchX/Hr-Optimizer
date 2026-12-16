@@ -57,6 +57,17 @@ Then check version (`server_check_version`) and update the debloat database (`se
 - JavaScript syntax check on `webroot/app.js`.
 - Security audit: no hardcoded credentials, no unsafe commands.
 
+## Related projects and references
+
+Optimization modules and tools that influenced or complement this module. Use them as references for specific tweaks.
+
+- [VOID ADB](https://github.com/Ryuta290/VOID_ADB) - Gaming and performance optimizer that runs via Shizuku without root. Writes ADB-level system flags while a game is open and restores on exit.
+- [Core Task Optimizer](https://github.com/c0d3h01/coretaskoptimizer) - Tunes CPU affinity, scheduler priorities and I/O policies via direct Linux syscalls, one-shot at boot.
+- [OmniSched](https://github.com/hsskyboy/OmniSched) - Event-driven Android scheduling and Vulkan optimization module with cpuset, uclamp, memory, I/O and GPU tuning plus a WebUI.
+- [AppOpt](https://github.com/cinitdev/AppOpt) - Per-package CPU thread affinity optimization with auto-calibration and eBPF FPS monitoring.
+- [CLEAR Android Optimizer](https://github.com/revanthsaii/CLEAR-AndroidOptimizer) - Root-only cleanup module that wipes junk files, caches and logs, with FSTRIM on key partitions.
+- [Awesome Android Root](https://github.com/awesome-android-root/awesome-android-root) - Curated list of 850+ root apps and Magisk, KernelSU and APatch modules.
+
 ## Disclaimer
 
 This software is provided as-is, without warranty. Use at your own risk. Some OEMs may change package names or behave differently; the module checks for existence before applying changes.
