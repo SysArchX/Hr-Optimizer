@@ -1,4 +1,4 @@
-#!/system/sh
+#!/system/bin/sh
 # ============================================================
 # Hr-Optimizer - common/webui.sh
 # Shell API used by webroot/app.js to execute queries and
@@ -8,7 +8,13 @@
 # A command with data items prints "key count" then "item <v>".
 # ============================================================
 
-MODDIR="$(cd "${0%/*}/.." 2>/dev/null && pwd)"
+: "${HR_MODDIR:=}"
+if [ -z "$HR_MODDIR" ]; then
+  MODDIR="$(cd "${0%/*}/.." 2>/dev/null && pwd)"
+  HR_MODDIR="$MODDIR"
+else
+  MODDIR="$HR_MODDIR"
+fi
 export HR_MODDIR="$MODDIR"
 
 . "$MODDIR/common/functions.sh"

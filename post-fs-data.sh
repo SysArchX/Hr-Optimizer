@@ -1,4 +1,4 @@
-#!/system/sh
+#!/system/bin/sh
 # ============================================================
 # Hr-Optimizer - post-fs-data.sh
 # Watchdog: if the .booting flag appears (service.sh created it
@@ -6,7 +6,8 @@
 # watchdog disable marker and remove the flag.
 # ============================================================
 
-MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
+: "${MODDIR:=/data/adb/modules/hr_optimizer}"
+[ -n "$MODDIR" ] || MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 

@@ -1,4 +1,4 @@
-#!/system/sh
+#!/system/bin/sh
 # ============================================================
 # Hr-Optimizer - service.sh
 # Runs at boot. Waits for temporary root (wait_for_root),
@@ -7,7 +7,8 @@
 # applies the boot profile and removes the flag.
 # ============================================================
 
-MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
+: "${MODDIR:=/data/adb/modules/hr_optimizer}"
+[ -n "$MODDIR" ] || MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 

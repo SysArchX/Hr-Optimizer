@@ -1,10 +1,11 @@
-#!/system/sh
+#!/system/bin/sh
 # ============================================================
 # Hr-Optimizer - action.sh
 # Status summary; attempts to open the WebUI if possible.
 # ============================================================
 
-MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
+: "${MODDIR:=/data/adb/modules/hr_optimizer}"
+[ -n "$MODDIR" ] || MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 

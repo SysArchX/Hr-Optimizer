@@ -1,4 +1,4 @@
-#!/system/sh
+#!/system/bin/sh
 # ============================================================
 # Hr-Optimizer - customize.sh
 # Interactive customization entry point (on-device).
@@ -6,7 +6,8 @@
 # Vol+/Vol- prompts with 15s timeout via getevent.
 # ============================================================
 
-MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
+: "${MODDIR:=/data/adb/modules/hr_optimizer}"
+[ -n "$MODDIR" ] || MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 
@@ -75,7 +76,7 @@ fi
 
 # Apply the default balanced profile (no changes if dry_run=1)
 if [ "$(cfg_get dry_run 0)" != "1" ]; then
-  apply_profile balanced
+  apply_profile balanced 2>/dev/null || hr_log WARN "apply_profile failed during install (non-fatal)"
 fi
 
 # Ensure executables have proper permissions
