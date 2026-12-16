@@ -1,0 +1,5 @@
+# Hr-Optimizer - systemless properties
+# Intentionally left without active props: OEM ROMs (HelloUI, OneUI,
+# HyperOS/MIUI, XOS/HiOS, ColorOS/RealmeUI, FuntouchOS/OriginOS and
+# others) manage their own props and reset them on update.
+# All tuning is applied at runtime with existence/permission checks.

@@ -1,0 +1,20 @@
+# Changelog
+
+## v1.0.0
+
+### Added
+- Offline-first, OEM-aware module with debloat database (Motorola, Samsung, Xiaomi, Transsion, OPPO, vivo, Honor, Huawei, ASUS, Google, third-party).
+- VM tuning (swappiness, dirty_background_ratio, dirty_ratio, vfs_cache_pressure) with backup/restore.
+- CPU governor and frequency limit tuning with backup/restore.
+- I/O scheduler and read_ahead tuning with backup/restore.
+- Game booster: refresh rate limits, touch tweak, AOT (speed-profile), game mode, game detection and manual game list.
+- WebUI (index.html, style.css, app.js) with 5 tabs, SVG charts, skeleton loaders, toasts, console, 2s telemetry polling gated on tab visibility and console state.
+- Shell API (`common/webui.sh`) with init, telemetry, storage, profile, vm_info, packages, db, apply_preset, disable_pkg, enable_pkg, undo_last, export_disabled, restore_all, games, game_* , refresh_rate, touch, clean, optimize, dns, anim, dry_run, vps_*, log_*.
+- Boot service (`service.sh`) with wait_for_root, mandatory 60s sleep, .booting watchdog (post-fs-data.sh), boot profile application.
+- VPS opt-in: version check, debloat database sync, report preview/send.
+- Dry-Run mode, critical package protection, snapshot/undo, whitelist protection for Overdrive mode.
+- README (English) and CHANGELOG.
+
+### Fixed
+- Validated debloat database JSON (419 package entries).
+- Syntax checks pass for all shell scripts; JavaScript syntax check passes for app.js.

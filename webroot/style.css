@@ -1,0 +1,98 @@
+/* Hr-Optimizer WebUI - dark palette, no neon/cyberpunk */
+:root {
+  --bg: #0D0F12;
+  --bg2: #121417;
+  --card: #23272F;
+  --text: #E6E9EE;
+  --muted: #9AA3B2;
+  --accent: #4F8CFF;
+  --border: #2A2F38;
+  --mono: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: 64px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+main { padding: 12px; }
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+h2 { font-size: 15px; margin: 8px 0; color: var(--text); }
+
+.card, .pkg-list > div, .skeleton {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+}
+
+/* skeleton loaders */
+.skeleton {
+  height: 48px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 0.9; } 100% { opacity: 0.4; } }
+
+/* metrics use monospace */
+.metric-value, .mono { font-family: var(--mono); }
+
+.chart { width: 100%; height: 80px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+
+input, select, button {
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 4px 4px 4px 0;
+  font-size: 13px;
+}
+
+button {
+  background: var(--card);
+  cursor: pointer;
+}
+button:hover { background: #2B313B; }
+
+#bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+}
+#bottom-nav button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 10px 0;
+  font-size: 12px;
+}
+#bottom-nav button.active { color: var(--text); background: var(--card); }
+
+#toast-root { position: fixed; top: 8px; right: 8px; z-index: 50; }
+#console-root { position: fixed; bottom: 60px; right: 8px; z-index: 50; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-width: 320px; display: none; }
+#console-output { max-height: 200px; overflow: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }

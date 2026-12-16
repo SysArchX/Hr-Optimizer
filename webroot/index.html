@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hr-Optimizer WebUI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="app-header">
+  <div class="header-left">
+    <span id="hdr-model">--</span>
+    <span id="hdr-oem">--</span>
+    <span id="hdr-android">--</span>
+    <span id="hdr-sdk">--</span>
+  </div>
+  <div class="header-right">
+    <span id="hdr-daemon">daemon: --</span>
+  </div>
+</header>
+
+<main>
+  <!-- Tab 1: Dashboard & Telemetria -->
+  <section id="tab-dashboard" class="tab-pane active">
+    <h2>Dashboard &amp; Telemetria</h2>
+    <div id="skeleton-cpu" class="skeleton">CPU</div>
+    <div id="skeleton-mem" class="skeleton">Memória</div>
+    <div id="skeleton-batt" class="skeleton">Bateria</div>
+    <div id="skeleton-load" class="skeleton">Carga</div>
+    <svg id="cpu-load-chart" class="chart" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
+  </section>
+
+  <!-- Tab 2: Debloat & Package Manager -->
+  <section id="tab-debloat" class="tab-pane">
+    <h2>Debloat &amp; Package Manager</h2>
+    <input id="pkg-search" type="text" placeholder="Buscar pacote...">
+    <button id="btn-preset-safe">Preset Seguro</button>
+    <button id="btn-preset-intermediate">Preset Intermediário</button>
+    <button id="btn-preset-google">Preset Google</button>
+    <div id="pkg-list" class="pkg-list"></div>
+  </section>
+
+  <!-- Tab 3: Game Booster -->
+  <section id="tab-game" class="tab-pane">
+    <h2>Game Booster</h2>
+    <div id="games-list" class="pkg-list"></div>
+    <select id="refresh-mode"><option value="">-- refresh --</option></select>
+    <button id="btn-touch-on">Touch: ligar</button>
+    <button id="btn-touch-off">Touch: desligar</button>
+    <button id="btn-game-add">Adicionar jogo</button>
+    <button id="btn-game-start">Iniciar jogo</button>
+    <button id="btn-game-stop">Parar jogo</button>
+    <button id="btn-game-aot">AOT (jogo ativo)</button>
+  </section>
+
+  <!-- Tab 4: Maintenance & Cache -->
+  <section id="tab-maint" class="tab-pane">
+    <h2>Maintenance &amp; Cache</h2>
+    <button id="btn-clean">Limpar cache</button>
+    <button id="btn-optimize">Otimizar</button>
+    <select id="dns-mode"><option value="">-- DNS --</option></select>
+    <select id="anim-scale"><option value="">-- escala --</option><option value="0.5">0.5</option><option value="0.75">0.75</option><option value="1.0">1.0</option></select>
+    <button id="btn-dry-run">Dry-run: ligar</button>
+  </section>
+
+  <!-- Tab 5: Advanced / VPS / Logs -->
+  <section id="tab-advanced" class="tab-pane">
+    <h2>Advanced / VPS / Logs</h2>
+    <button id="btn-vps-set">VPS: habilitar</button>
+    <input id="vps-url" type="text" placeholder="https://...">
+    <button id="btn-undo">Undo último lote</button>
+    <button id="btn-export-disabled">Exportar desativados</button>
+    <button id="btn-restore-all">Restaurar tudo</button>
+    <button id="btn-log-tail">Log (últimas 50)</button>
+    <button id="btn-log-export">Exportar log</button>
+  </section>
+</main>
+
+<nav id="bottom-nav">
+  <button data-tab="dashboard" class="active">Dashboard</button>
+  <button data-tab="debloat">Debloat</button>
+  <button data-tab="game">Game</button>
+  <button data-tab="maint">Maintenance</button>
+  <button data-tab="advanced">Advanced</button>
+</nav>
+
+<div id="console-root">
+  <button id="console-toggle">Abrir console</button>
+  <div id="console-output"></div>
+</div>
+
+<div id="toast-root"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
