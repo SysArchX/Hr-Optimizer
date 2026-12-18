@@ -6,9 +6,7 @@
 # watchdog disable marker and remove the flag.
 # ============================================================
 
-if [ -z "$MODDIR" ]; then
-  MODDIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
-fi
+MODDIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 
