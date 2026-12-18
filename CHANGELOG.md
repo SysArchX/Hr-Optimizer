@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.7
+- KernelSU/Magisk update support: `updateJson` in `module.prop` pointing to `update.json`, so the manager shows the update button when a new release is published.
+- `update.json` contains version, versionCode, zipUrl and changelog for the latest release.
+- Install prompt simplified: 30s timeout, Vol- default (abort), Vol+ applies the balanced profile.
+- `customize.sh` resolves the module dir via `MODPATH` (works when sourced by KernelSU/Magisk).
+
 ## Unreleased
 
 ### Added
