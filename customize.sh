@@ -47,19 +47,13 @@ vol_key_wait() {
   return 1
 }
 
-set_perm() {
-  _sp_path="$1"
-  _sp_mode="$2"
-  if command -v chmod >/dev/null 2>&1; then
-    chmod "$1" "$2" 2>/dev/null
-  fi
-}
-
 set_perm_recursive() {
+  # set_perm_recursive <path> <mode>
+  # Applies mode to all .sh files under <path> (auto permission fix)
   _spr_path="$1"
   _spr_mode="$2"
   if command -v find >/dev/null 2>&1; then
-    find "$1" -exec chmod "$2" {} + 2>/dev/null
+    find "$1" -name '*.sh' -exec chmod "$2" {} + 2>/dev/null
   fi
 }
 
@@ -78,15 +72,10 @@ if [ "$(cfg_get dry_run 0)" != "1" ]; then
   apply_profile balanced 2>/dev/null || hr_log WARN "apply_profile failed during install (non-fatal)"
 fi
 
-# Ensure executables have proper permissions
-for _cf in webui.sh action.sh uninstall.sh service.sh customize.sh post-fs-data.sh; do
-  if [ -f "$MODDIR/common/$_cf" ]; then
-    set_perm "$MODDIR/common/$_cf" 755
-  fi
-  if [ -f "$MODDIR/$_cf" ]; then
-    set_perm "$MODDIR/$_cf" 755
-  fi
-done
+# Ensure executables have proper permissions (755 on all .sh files)
+# This is auto-applied during install; no manual chmod needed by user
+set_perm_recursive "$MODDIR" 0755
+set_perm_recursive "$MODDIR/common" 0755
 
 hr_log INFO "customize concluido"
 exit 0

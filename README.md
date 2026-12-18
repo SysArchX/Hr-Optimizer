@@ -17,8 +17,8 @@ The module detects the OEM from system properties (`OEM_FAMILY`, `OEM_KEY`, `OEM
 ## Install
 
 1. Copy the module to `/data/adb/modules/hr_optimizer`.
-2. Make the scripts executable (`chmod +x`).
-3. Install as a Magisk module / KernelSU module / APatch patch, or use the customize entry point.
+2. Install as a Magisk module / KernelSU module / APatch patch, or use the customize entry point.
+3. Script permissions are set automatically (755 on all `.sh` files) by the module during install. No manual `chmod` is required.
 
 Scripts at the module root:
 
