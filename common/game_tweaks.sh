@@ -262,8 +262,8 @@ source_oem_profiles_if_needed() {
   if ! command -v apply_profile >/dev/null 2>&1; then
     if [ -f "$HR_MODDIR/common/oem_profiles.sh" ]; then
       . "$HR_MODDIR/common/oem_profiles.sh"
-    elif [ -f "${0%/*}/oem_profiles.sh" ]; then
-      . "${0%/*}/oem_profiles.sh"
+    elif [ -f "$(dirname "$0")/oem_profiles.sh" ]; then
+      . "$(dirname "$0")/oem_profiles.sh"
     fi
   fi
 }

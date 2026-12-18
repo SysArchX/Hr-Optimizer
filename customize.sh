@@ -6,7 +6,7 @@
 # Vol+/Vol- prompts with 15s timeout via getevent.
 # ============================================================
 
-MODDIR="$(cd "${0%/*}" 2>/dev/null && pwd)"
+MODDIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 . "$MODDIR/common/functions.sh"
 hr_init_dirs
 

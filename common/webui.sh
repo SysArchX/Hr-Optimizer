@@ -10,7 +10,7 @@
 
 : "${HR_MODDIR:=}"
 if [ -z "$HR_MODDIR" ]; then
-  MODDIR="$(cd "${0%/*}/.." 2>/dev/null && pwd)"
+  MODDIR="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
   HR_MODDIR="$MODDIR"
 else
   MODDIR="$HR_MODDIR"
