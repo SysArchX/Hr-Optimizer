@@ -1,6 +1,6 @@
 id=hr_optimizer
 name=Hr-Optimizer
-version=v1.0.3
-versionCode=10300
+version=v1.0.4
+versionCode=10400
 author=Hr-Optimizer
 description=OEM-aware optimizer for Magisk, KernelSU and APatch: smart debloat, thermal/VM/IO tuning, game booster and a native WebUI. Offline-first.

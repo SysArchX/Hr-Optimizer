@@ -6,8 +6,24 @@
 # Vol+/Vol- prompts with 15s timeout via getevent.
 # ============================================================
 
-MODDIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
-. "$MODDIR/common/functions.sh"
+# Resolve module dir. Magisk/KernelSU source this script and set MODPATH;
+# $0 is then the installer shell, not this file, so do not rely on it first.
+_hd="$(dirname "$0" 2>/dev/null)"
+if [ -n "$MODPATH" ] && [ -f "$MODPATH/common/functions.sh" ]; then
+  MODDIR="$MODPATH"
+elif [ -n "$_hd" ] && [ -f "$_hd/common/functions.sh" ]; then
+  MODDIR="$(cd "$_hd" 2>/dev/null && pwd)"
+elif [ -f "/data/adb/modules/hr_optimizer/common/functions.sh" ]; then
+  MODDIR="/data/adb/modules/hr_optimizer"
+elif [ -f "/data/adb/modules_update/hr_optimizer/common/functions.sh" ]; then
+  MODDIR="/data/adb/modules_update/hr_optimizer"
+fi
+if [ -f "$MODDIR/common/functions.sh" ]; then
+  . "$MODDIR/common/functions.sh"
+else
+  echo "Hr-Optimizer: common/functions.sh not found (MODDIR=$MODDIR)" >&2
+  return 0 2>/dev/null || exit 1
+fi
 hr_init_dirs
 
 if [ -f "$MODDIR/common/oem_profiles.sh" ]; then
@@ -78,4 +94,5 @@ set_perm_recursive "$MODDIR" 0755
 set_perm_recursive "$MODDIR/common" 0755
 
 hr_log INFO "customize concluido"
-exit 0
+# Do not call exit here: Magisk/KernelSU source customize.sh. Exiting would
+# terminate the installer before it finishes. Let the script end naturally.
