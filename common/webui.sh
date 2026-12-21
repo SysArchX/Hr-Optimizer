@@ -541,8 +541,9 @@ cmd_dns() {
 cmd_anim() {
   _ca_s="$1"
   case "$_ca_s" in
-    0.5|0.75|1.0|1.25|1.5|0) ;;
-    *) _err "escala invalida (use 0, 0.5, 0.75, 1.0)"; return 1 ;;
+    0|0.5|0.75|0.8|0.85|0.9|1.0|1.25|1.5) ;;
+    off) _ca_s="0" ;;
+    *) _err "escala invalida (use 0, 0.5, 0.75, 0.85, 1.0)"; return 1 ;;
   esac
   backup_setting global window_animation_scale
   backup_setting global transition_animation_scale
@@ -555,15 +556,16 @@ cmd_anim() {
 }
 
 cmd_smooth_ui() {
-  # "Flagship feel": animações rápidas porém suaves + desativa reduções que deixam abrupto
+  # "Xiaomi flagship relaxed": um pouco mais lento, porém bem fluido
   detect_oem
-  # animation scales: 0.5x = snappy/smooth flagship feel
+  # 0.85x = mais relaxado que 0.5x, com sensação suave/fluida
+  _su_scale="0.85"
   backup_setting global window_animation_scale
   backup_setting global transition_animation_scale
   backup_setting global animator_duration_scale
-  set_setting global window_animation_scale 0.5
-  set_setting global transition_animation_scale 0.5
-  set_setting global animator_duration_scale 0.5
+  set_setting global window_animation_scale "$_su_scale"
+  set_setting global transition_animation_scale "$_su_scale"
+  set_setting global animator_duration_scale "$_su_scale"
 
   # Ensure animations are not being reduced/disabled by accessibility/power toggles
   backup_setting global reduce_animations
@@ -575,22 +577,20 @@ cmd_smooth_ui() {
   backup_setting secure reduce_animations 2>/dev/null || true
   settings put secure reduce_animations 0 >/dev/null 2>&1 || true
 
-  # Some Samsung/OneUI devices respect these; harmless if absent
+  # Some OEMs respect these; harmless if absent
   backup_setting global disable_window_blurs
   settings put global disable_window_blurs 0 >/dev/null 2>&1 || true
   backup_setting system miui_home_animation_rate 2>/dev/null || true
 
-  # Slightly smoother scrolling/rendering hints (safe global settings)
-  backup_setting global window_animation_scale
-  # Force peak refresh if available (best-effort)
+  # Best-effort: keep high refresh rate for smoothness
   if command -v gt_set_refresh >/dev/null 2>&1; then
     gt_set_refresh max >/dev/null 2>&1 || true
   fi
 
-  cfg_set anim_scale 0.5
+  cfg_set anim_scale "$_su_scale"
   cfg_set smooth_ui 1
-  hr_log INFO "smooth_ui aplicado (animações 0.5x, reduce_animations=0, refresh max best-effort)"
-  _ok "Animações suaves aplicadas (0.5x, flagship feel). Reinicie apps para sentir efeito total."
+  hr_log INFO "smooth_ui aplicado (animações ${_su_scale}x relaxadas/fluídas, reduce_animations=0, refresh max best-effort)"
+  _ok "Animações relaxadas aplicadas (${_su_scale}x, estilo Xiaomi flagship). Reinicie apps para sentir efeito total."
 }
 
 cmd_dry_run() {

@@ -495,7 +495,7 @@
 
     b = $('btn-smooth-ui');
     if (b) b.addEventListener('click', function () {
-      doAction(['smooth_ui'], 'Aplicando modo fluido...');
+      doAction(['smooth_ui'], 'Aplicando modo relaxado (Xiaomi)...');
     });
 
     b = $('btn-dry-toggle');

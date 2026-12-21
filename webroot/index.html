@@ -219,18 +219,19 @@
           </div>
           <div class="form-row">
             <select id="anim-select" class="select">
-              <option value="0.5">0.5x (rápido)</option>
-              <option value="0.75">0.75x</option>
+              <option value="0.85" selected>0.85x (relaxado / fluido)</option>
+              <option value="0.75">0.75x (rápido)</option>
+              <option value="0.5">0.5x (muito rápido)</option>
               <option value="1.0">1.0x (padrão)</option>
-              <option value="off">Desligado</option>
+              <option value="0">Desligado</option>
             </select>
             <button class="btn primary" id="btn-anim-apply">Aplicar</button>
           </div>
-          <p class="muted small note">Dica: 0.5x costuma dar a sensação de "flagship" sem quebrar animações.</p>
+          <p class="muted small note">Dica: para estilo "Xiaomi flagship" (mais relaxado e fluido), use <strong>0.85x</strong>.</p>
           <div class="form-row" style="margin-top:10px;">
-            <button class="btn primary" id="btn-smooth-ui">Aplicar modo fluido (flagship)</button>
+            <button class="btn primary" id="btn-smooth-ui">Aplicar modo relaxado (Xiaomi flagship)</button>
           </div>
-          <p class="muted small note">Aplica 0.5x + ativa animações do sistema + tenta max refresh rate.</p>
+          <p class="muted small note">Aplica 0.85x + mantém animações ativas + tenta max refresh rate (best-effort).</p>
         </div>
 
         <div class="card">

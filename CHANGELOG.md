@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.9
+- Adjusted "Smooth UI" preset to a relaxed Xiaomi-flagship feel (animation scale 0.85x: slightly slower, but fluid).
+- WebUI: animation preset label/options updated (default 0.85x) and smoother/clearer tuning UX.
+- Kept max-refresh best-effort and animation re-enable safeguards for consistent smoothness.
+
 ## v1.0.8
 - Fixed KernelSU action button: `action.sh` now shows module status (no broken Activity launch).
 - Fixed WebUI `init failed`: rewrote `webroot/app.js` with robust KernelSU/MMRL bridge handling, protocol parsing, and error UI.
