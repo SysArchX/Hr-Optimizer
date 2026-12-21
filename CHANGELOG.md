@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1
+- Installer now explains the `balanced` profile in clear language (CPU/VM/IO behavior, no debloat/data loss, reversible via WebUI) before asking for Vol+ / Vol-.
+- Installer default is explicitly safe: no profile applied on timeout (Vol- equivalent), and users can choose any profile later in the WebUI.
+
 ## v1.1.0
 - WebUI startup resilience: hardened KernelSU/MMRL `exec` bridge (callback shapes, timeouts, error normalization) to avoid `exit 0` on init.
 - Debloat is now OEM-aware: unified database with 419 packages covering Samsung, Xiaomi, Motorola, OPPO/realme/OnePlus, vivo, Transsion, Huawei, Honor, ASUS, Google; auto-filters by detected device brand and allows manual brand selection.

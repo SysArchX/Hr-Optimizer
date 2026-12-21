@@ -93,15 +93,26 @@ _bver="$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | cut -d= -f2)"
 printf '\n'
 printf '  Hr-Optimizer %s\n' "$_bver"
 printf '\n'
-printf '  OEM: %s\n' "$_oem_label"
-printf '  Perfil base: %s\n' "$_profile_now"
+printf '  Dispositivo detectado: %s (%s)\n' "$_oem_label" "${OEM_UI:-unknown}"
+printf '\n'
+printf '  Sobre o perfil "balanced" (balanceado) — padrao sugerido:\n'
+printf '    - CPU: usa governor equilibrado (schedutil/ondemand) com limites conservadores.\n'
+printf '    - Memoria/VM: ajusta swappiness e cache para equilibrar fluidez e bateria.\n'
+printf '    - I/O: scheduler e read-ahead equilibrados para leitura/armazenamento.\n'
+printf '    - Nao desativa apps, nao apaga dados e nao altera contas.\n'
+printf '    - Valores originais sao salvos e podem ser restaurados pela WebUI.\n'
+printf '\n'
+printf '  Outros perfis disponiveis na WebUI:\n'
+printf '    - powersave  : prioriza bateria (mais lento).\n'
+printf '    - performance: prioriza desempenho (pode aquecer mais).\n'
+printf '    - gaming     : desempenho maximo durante sessoes de jogo.\n'
 printf '\n'
 printf '  O que deseja fazer agora?\n'
 printf '\n'
-printf '    Vol +   Continuar e aplicar o perfil balanced\n'
-printf '    Vol -   Abortar (nao alterar nada)\n'
+printf '    Vol +   Aplicar o perfil balanceado agora (recomendado)\n'
+printf '    Vol -   NAO aplicar nada agora (voce pode escolher depois na WebUI)\n'
 printf '\n'
-printf '  Voce tem 30 segundos. Sem resposta, o padrao e Vol- (abortar).\n'
+printf '  Voce tem 30 segundos. Sem resposta, nada sera alterado (padrao seguro).\n'
 printf '\n'
 
 hr_log INFO "OEM detectado: family=${OEM_FAMILY:-unknown} key=${OEM_KEY:-unknown} ui=${OEM_UI:-unknown} name=${OEM_NAME:-unknown}"
@@ -113,15 +124,15 @@ case "$VOL_KEY" in
   UP)
     _do_apply=1
     hr_log INFO "Escolha: Vol+ (continuar e aplicar perfil balanced)"
-    printf '  Escolha: Vol+ - continuar e aplicar o perfil balanced\n'
+    printf '  Escolha: Vol+ - aplicar perfil balanceado\n'
     ;;
   DOWN)
     hr_log INFO "Escolha: Vol- (abortar)"
-    printf '  Escolha: Vol- - abortar. Nada foi alterado.\n'
+    printf '  Escolha: Vol- - nada aplicado. Escolha depois na WebUI.\n'
     ;;
   *)
     hr_log WARN "Tempo esgotado (30s): padrao Vol- (abortar)"
-    printf '  Tempo esgotado: padrao Vol- - abortar. Nada foi alterado.\n'
+    printf '  Tempo esgotado: nada aplicado. Escolha o perfil depois na WebUI.\n'
     ;;
 esac
 
