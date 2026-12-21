@@ -190,9 +190,13 @@
             <span class="notice-icon">!</span>
             <span>Desativar pacotes do sistema pode causar problemas. Use por sua conta e risco. Prefira itens marcados como <strong>safe</strong>.</span>
           </div>
-          <div class="form-row">
+          <div class="form-row wrap">
+            <select id="debloat-oem-filter" class="select">
+              <option value="auto">Automático (meu dispositivo)</option>
+            </select>
             <input id="debloat-search" class="input" type="text" placeholder="Buscar pacote ou nome..." autocomplete="off">
           </div>
+          <p class="muted small note">Filtro por marca: o módulo detecta o OEM (ex.: Samsung/One UI) e mostra somente os pacotes daquela marca. Escolha "Automático" ou selecione uma marca manualmente.</p>
           <div id="debloat-list" class="list">
             <div class="skeleton-row"></div>
             <div class="skeleton-row"></div>

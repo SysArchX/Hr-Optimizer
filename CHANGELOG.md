@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0
+- WebUI startup resilience: hardened KernelSU/MMRL `exec` bridge (callback shapes, timeouts, error normalization) to avoid `exit 0` on init.
+- Debloat is now OEM-aware: unified database with 419 packages covering Samsung, Xiaomi, Motorola, OPPO/realme/OnePlus, vivo, Transsion, Huawei, Honor, ASUS, Google; auto-filters by detected device brand and allows manual brand selection.
+
 ## v1.0.9
 - Adjusted "Smooth UI" preset to a relaxed Xiaomi-flagship feel (animation scale 0.85x: slightly slower, but fluid).
 - WebUI: animation preset label/options updated (default 0.85x) and smoother/clearer tuning UX.

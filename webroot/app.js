@@ -29,64 +29,53 @@
       function finish(errno, stdout, stderr) {
         if (done) return;
         done = true;
+        // KernelSU callback can return string as 2nd arg; handle unusual shapes
         resolve({ errno: errno || 0, stdout: String(stdout || ''), stderr: String(stderr || '') });
       }
       var timer = setTimeout(function () {
         finish(1, '', 'timeout');
       }, timeoutMs);
 
-      // Try callback style (KernelSU)
+      function handleResult(r) {
+        if (r && typeof r === 'object' && typeof r.then === 'function') {
+          r.then(function (x) {
+            if (typeof x === 'string') finish(0, x, '');
+            else if (x && typeof x === 'object') finish(x.errno || x.code || 0, x.stdout || '', x.stderr || '');
+            else finish(0, String(x == null ? '' : x), '');
+          }).catch(function (err) { finish(1, '', String(err)); });
+          return true;
+        }
+        if (typeof r === 'string') { finish(0, r, ''); return true; }
+        if (r && typeof r === 'object' && (r.stdout !== undefined || r.stderr !== undefined)) {
+          finish(r.errno || r.code || 0, r.stdout || '', r.stderr || '');
+          return true;
+        }
+        return false;
+      }
+
       try {
         var cbName = '__hr_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+        var cbInvoked = false;
         window[cbName] = function (code, stdout, stderr) {
+          cbInvoked = true;
           try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
           clearTimeout(timer);
-          // KernelSU passes (errno, stdout, stderr)
-          if (typeof stdout === 'undefined' && typeof code === 'string') {
-            // some implementations pass just stdout
-            finish(0, code, '');
-          } else {
-            finish(code, stdout, stderr);
-          }
+          // KernelSU passes (errno, stdout, stderr); tolerate (stdout) only.
+          if (typeof stdout === 'undefined' && typeof code === 'string') finish(0, code, '');
+          else if (typeof code === 'string' && typeof stdout === 'string' && typeof stderr === 'undefined') finish(0, code, stdout);
+          else finish(code, stdout, stderr);
         };
         var ret = b.api.exec(cmd, JSON.stringify({}), cbName);
-        // Some implementations return a value/promise synchronously
-        if (ret && typeof ret === 'object' && typeof ret.then === 'function') {
-          ret.then(function (r) {
-            try { delete window[cbName]; } catch (e) {}
-            clearTimeout(timer);
-            if (typeof r === 'string') finish(0, r, '');
-            else if (r && typeof r === 'object') finish(r.errno || r.code || 0, r.stdout || '', r.stderr || '');
-            else finish(0, String(r == null ? '' : r), '');
-          }).catch(function (err) {
-            try { delete window[cbName]; } catch (e) {}
-            clearTimeout(timer);
-            finish(1, '', String(err));
-          });
-          return;
-        }
-        // Some return string directly
-        if (typeof ret === 'string') {
-          try { delete window[cbName]; } catch (e) {}
-          clearTimeout(timer);
-          finish(0, ret, '');
-          return;
-        }
-        // else wait for callback
+        if (handleResult(ret)) return;
+        // If exec returned undefined, wait for callback (KernelSU standard)
+        // but if it never calls back, timeout resolves.
       } catch (e) {
         // Fallback: try simple call
         try {
           var r2 = b.api.exec(cmd);
-          if (r2 && typeof r2.then === 'function') {
-            r2.then(function (r) {
-              clearTimeout(timer);
-              if (typeof r === 'string') finish(0, r, '');
-              else finish(r.errno || r.code || 0, r.stdout || '', r.stderr || '');
-            }).catch(function (err) { clearTimeout(timer); finish(1, '', String(err)); });
-          } else {
+          if (!handleResult(r2)) {
             clearTimeout(timer);
-            if (typeof r2 === 'string') finish(0, r2, '');
-            else finish(0, '', '');
+            finish(1, '', String(e));
           }
         } catch (e2) {
           clearTimeout(timer);
@@ -139,9 +128,12 @@
     return execCmd(sh(args), timeoutMs).then(function (res) {
       var out = String(res.stdout || '').trim();
       var err = String(res.stderr || '').trim();
-      if (!out && err) return { status: 'err', error: err, _raw: res };
+      if (!out && err) return { status: 'err', error: err, err: err, _raw: res };
       var p = parseProtocol(out);
-      if (p.status !== 'ok' && !p.error) p.error = err || ('exit ' + res.errno);
+      // normalize error field (webui.sh uses "err" key)
+      if (!p.error && p.err) p.error = p.err;
+      if (p.status !== 'ok' && !p.error) p.error = err || p.err || ('exit ' + (res.errno || 0));
+      if (p.status !== 'ok' && !p.err) p.err = p.error;
       p._raw = res;
       return p;
     });
@@ -547,17 +539,113 @@
     });
   }
 
-  // ---------- debloat (basic list placeholder) ----------
+  // ---------- debloat: unified OEM-aware database ----------
+  var OEM_LABELS = {
+    samsung: 'Samsung', xiaomi: 'Xiaomi / Redmi / POCO', motorola: 'Motorola',
+    oplus: 'OPPO / realme / OnePlus', vivo: 'vivo / iQOO', transsion: 'Infinix / Tecno / itel',
+    huawei: 'Huawei', honor: 'Honor', asus: 'ASUS / ROG', google: 'Google',
+    oneui: 'Samsung (One UI)', miui: 'Xiaomi (MIUI)', hyperos: 'Xiaomi (HyperOS)',
+    coloros: 'OPPO (ColorOS)', oxygenos: 'OnePlus', realmeui: 'realme UI',
+    funtouch: 'vivo (Funtouch OS)', originos: 'vivo (OriginOS)', xos: 'Infinix (XOS)',
+    hios: 'Tecno/itel (HiOS)', emui: 'Huawei (EMUI)', magicui: 'Honor (MagicOS)',
+    nothing: 'Nothing', pixel: 'Google Pixel', generic: 'Genérico', all: 'Todos'
+  };
+
+  function oemKeysForCurrentDevice() {
+    var keys = ['all', 'generic'];
+    if (state.init) {
+      var family = (state.init.oem_family || '').toLowerCase();
+      var key = (state.init.oem_key || '').toLowerCase();
+      if (family) keys.push(family);
+      if (key) keys.push(key);
+    }
+    return keys.filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
+
+  function normalizeOemList(p) {
+    var arr = [];
+    if (!p) return arr;
+    if (Array.isArray(p.oem)) arr = p.oem.slice();
+    else if (typeof p.oem === 'string') arr = p.oem.split(/[,\s]+/);
+    if (Array.isArray(p.tags)) arr = arr.concat(p.tags);
+    if (Array.isArray(p.oems)) arr = arr.concat(p.oems);
+    if (Array.isArray(p.brands)) arr = arr.concat(p.brands);
+    return arr.map(function (x) { return String(x || '').toLowerCase().trim(); }).filter(Boolean);
+  }
+
+  function pkgMatchesOem(p, oemKey) {
+    var keys = normalizeOemList(p);
+    if (!oemKey || oemKey === 'all') return true;
+    if (keys.indexOf('all') >= 0) return true;
+    if (keys.indexOf(oemKey) >= 0) return true;
+    var pn = String(p.package || '').toLowerCase();
+    var nm = String(p.name || '').toLowerCase();
+    var hints = {
+      samsung: ['com.samsung.', 'com.sec.', 'samsung', 'oneui'],
+      xiaomi: ['com.miui.', 'com.xiaomi.', 'miui', 'hyperos', 'redmi', 'poco'],
+      motorola: ['com.motorola.', 'moto'],
+      oplus: ['com.oppo.', 'com.coloros.', 'com.oplus.', 'com.realme.', 'com.oneplus.'],
+      vivo: ['com.vivo.', 'com.iqoo.', 'vivo', 'funtouch', 'originos'],
+      transsion: ['com.transsion.', 'infinix', 'tecno', 'itel'],
+      huawei: ['com.huawei.', 'huawei', 'emui'],
+      honor: ['com.hihonor.', 'honor'],
+      asus: ['com.asus.', 'com.rog.'],
+      google: ['com.google.android.', 'com.google.']
+    };
+    var h = hints[oemKey] || [];
+    for (var i = 0; i < h.length; i++) {
+      if (pn.indexOf(h[i]) >= 0 || nm.indexOf(h[i]) >= 0) return true;
+    }
+    return false;
+  }
+
   function loadDebloat() {
-    // Load db via shell cat (raw JSON) through exec
-    return execCmd('cat ' + MODDIR + '/common/debloat_db.json 2>/dev/null', 20000).then(function (res) {
-      var txt = String(res.stdout || '').trim();
+    // Load unified database from the shell API (supports local + remote DB)
+    return run(['db']).catch(function () {
+      return execCmd('cat ' + MODDIR + '/common/debloat_db.json 2>/dev/null', 20000);
+    }).then(function (res) {
+      var txt = '';
+      if (res && typeof res.stdout === 'string') txt = res.stdout;
+      else if (res && res._raw && typeof res._raw.stdout === 'string') txt = res._raw.stdout;
+      txt = txt.trim();
       if (!txt) { $('debloat-list').innerHTML = '<div class="muted small">Banco de debloat não encontrado.</div>'; return; }
       var db;
-      try { db = JSON.parse(txt); } catch (e) { $('debloat-list').innerHTML = '<div class="muted small">Erro ao ler debloat_db.json.</div>'; return; }
+      try { db = JSON.parse(txt); } catch (e) { $('debloat-list').innerHTML = '<div class="muted small">Erro ao ler banco de debloat (JSON inválido).</div>'; return; }
       state.db = db;
+      populateOemFilter(db);
       renderDebloat(db);
     });
+  }
+
+  function populateOemFilter(db) {
+    var sel = $('debloat-oem-filter');
+    if (!sel) return;
+    var keys = ['auto'];
+    var pkgs = (db && db.packages) ? db.packages : [];
+    pkgs.forEach(function (p) {
+      normalizeOemList(p).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    });
+    sel.innerHTML = '';
+    keys.forEach(function (k) {
+      var opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = k === 'auto' ? 'Automático (meu dispositivo)' : (OEM_LABELS[k] || k);
+      sel.appendChild(opt);
+    });
+    sel.value = 'auto';
+  }
+
+  function selectedOemKey() {
+    var sel = $('debloat-oem-filter');
+    if (!sel) return 'auto';
+    var v = sel.value || 'auto';
+    if (v !== 'auto') return v;
+    var keys = oemKeysForCurrentDevice();
+    // prefer concrete family/key over generic/all when possible
+    for (var i = keys.length - 1; i >= 0; i--) {
+      if (keys[i] !== 'all' && keys[i] !== 'generic') return keys[i];
+    }
+    return 'all';
   }
 
   function renderDebloat(db) {
@@ -565,27 +653,39 @@
     if (!box) return;
     var pkgs = (db && db.packages) ? db.packages : [];
     var q = ($('debloat-search') ? $('debloat-search').value : '').toLowerCase().trim();
-    var limit = 80;
-    var shown = 0;
+    var oem = selectedOemKey();
+    var auto = (!$('debloat-oem-filter') || $('debloat-oem-filter').value === 'auto');
+    var limit = 120;
+    var shown = 0, totalMatching = 0;
     var html = '';
-    for (var i = 0; i < pkgs.length && shown < limit; i++) {
+    for (var i = 0; i < pkgs.length; i++) {
       var p = pkgs[i];
-      var name = (p.name || p.package || '').toLowerCase();
-      var pkg = (p.package || '').toLowerCase();
+      var name = String(p.name || p.package || '').toLowerCase();
+      var pkg = String(p.package || '').toLowerCase();
       if (q && name.indexOf(q) < 0 && pkg.indexOf(q) < 0) continue;
+      var match = pkgMatchesOem(p, oem);
+      if (auto && oem !== 'all' && !match) {
+        // in auto mode also include truly generic packages
+        var keys = normalizeOemList(p);
+        if (!(keys.indexOf('all') >= 0 || keys.indexOf('generic') >= 0)) continue;
+      } else if (!auto && !match) continue;
+      totalMatching++;
+      if (shown >= limit) continue;
       var risk = p.risk || 'safe';
       var riskClass = risk === 'safe' ? 'ok' : (risk === 'caution' ? 'warn' : 'err');
+      var oemTags = normalizeOemList(p).slice(0, 3).map(function(k){ return OEM_LABELS[k] || k; }).join(', ');
       html += '<div class="list-item">' +
         '<div class="list-main">' +
           '<div class="list-title">' + esc(p.name || p.package) + '</div>' +
-          '<div class="list-sub mono small">' + esc(p.package || '') + '</div>' +
+          '<div class="list-sub mono small">' + esc(p.package || '') + (oemTags ? ' • ' + esc(oemTags) : '') + '</div>' +
         '</div>' +
         '<div class="list-actions"><span class="chip ' + riskClass + '">' + esc(risk) + '</span>' +
         '<button class="btn small ghost" data-pkg-disable="' + esc(p.package) + '">Desativar</button></div>' +
       '</div>';
       shown++;
     }
-    if (!html) html = '<div class="muted small">Nenhum pacote encontrado.</div>';
+    if (!html) html = '<div class="muted small">Nenhum pacote encontrado para o filtro atual.</div>';
+    if (totalMatching > shown) html += '<div class="muted small" style="padding:8px;">Mostrando ' + shown + ' de ' + totalMatching + ' pacotes. Use a busca para filtrar.</div>';
     box.innerHTML = html;
     box.querySelectorAll('[data-pkg-disable]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -599,6 +699,8 @@
   function bindDebloat() {
     var s = $('debloat-search');
     if (s) s.addEventListener('input', function () { renderDebloat(state.db || {packages:[]}); });
+    var f = $('debloat-oem-filter');
+    if (f) f.addEventListener('change', function () { renderDebloat(state.db || {packages:[]}); });
     var r = $('btn-debloat-refresh');
     if (r) r.addEventListener('click', function () { loadDebloat(); });
   }
