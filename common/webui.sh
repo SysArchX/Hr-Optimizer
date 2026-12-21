@@ -48,7 +48,11 @@ _ok() {
 
 _err() {
   _out_status err
-  printf 'err %s\n' "$1"
+  if [ -n "${2:-}" ]; then
+    printf 'err %s\n' "$1: $2"
+  else
+    printf 'err %s\n' "$1"
+  fi
 }
 
 _warn() {
@@ -248,11 +252,19 @@ cmd_storage() {
 cmd_profile() {
   _cp_mode="$1"
   case "$_cp_mode" in
+    powersave) _cp_mode="economy" ;;
+    gaming) _cp_mode="overdrive" ;;
+  esac
+  case "$_cp_mode" in
     economy|balanced|performance|overdrive) ;;
-    *) _err "perfil invalido (use economy, balanced, performance ou overdrive)"; return 1 ;;
+    *) _err "perfil invalido (use powersave, balanced, performance ou gaming)"; return 1 ;;
   esac
   apply_profile "$_cp_mode"
-  _ok "perfil $_cp_mode aplicado"
+  # map back for UI friendliness
+  _cp_label="$_cp_mode"
+  [ "$_cp_mode" = "economy" ] && _cp_label="powersave"
+  [ "$_cp_mode" = "overdrive" ] && _cp_label="gaming"
+  _ok "perfil $_cp_label aplicado"
 }
 
 cmd_vm_info() {
@@ -529,8 +541,8 @@ cmd_dns() {
 cmd_anim() {
   _ca_s="$1"
   case "$_ca_s" in
-    0.5|0.75|1.0) ;;
-    *) _err "escala invalida (use 0.5, 0.75 ou 1.0)"; return 1 ;;
+    0.5|0.75|1.0|1.25|1.5|0) ;;
+    *) _err "escala invalida (use 0, 0.5, 0.75, 1.0)"; return 1 ;;
   esac
   backup_setting global window_animation_scale
   backup_setting global transition_animation_scale
@@ -540,6 +552,45 @@ cmd_anim() {
   set_setting global animator_duration_scale "$_ca_s"
   cfg_set anim_scale "$_ca_s"
   _ok "escalas de animacao aplicadas: $_ca_s"
+}
+
+cmd_smooth_ui() {
+  # "Flagship feel": animações rápidas porém suaves + desativa reduções que deixam abrupto
+  detect_oem
+  # animation scales: 0.5x = snappy/smooth flagship feel
+  backup_setting global window_animation_scale
+  backup_setting global transition_animation_scale
+  backup_setting global animator_duration_scale
+  set_setting global window_animation_scale 0.5
+  set_setting global transition_animation_scale 0.5
+  set_setting global animator_duration_scale 0.5
+
+  # Ensure animations are not being reduced/disabled by accessibility/power toggles
+  backup_setting global reduce_animations
+  backup_setting system reduce_animations
+  set_setting global reduce_animations 0 2>/dev/null || true
+  set_setting system reduce_animations 0 2>/dev/null || true
+
+  # Disable "remove animations" / accessibility reduce motion where present
+  backup_setting secure reduce_animations 2>/dev/null || true
+  settings put secure reduce_animations 0 >/dev/null 2>&1 || true
+
+  # Some Samsung/OneUI devices respect these; harmless if absent
+  backup_setting global disable_window_blurs
+  settings put global disable_window_blurs 0 >/dev/null 2>&1 || true
+  backup_setting system miui_home_animation_rate 2>/dev/null || true
+
+  # Slightly smoother scrolling/rendering hints (safe global settings)
+  backup_setting global window_animation_scale
+  # Force peak refresh if available (best-effort)
+  if command -v gt_set_refresh >/dev/null 2>&1; then
+    gt_set_refresh max >/dev/null 2>&1 || true
+  fi
+
+  cfg_set anim_scale 0.5
+  cfg_set smooth_ui 1
+  hr_log INFO "smooth_ui aplicado (animações 0.5x, reduce_animations=0, refresh max best-effort)"
+  _ok "Animações suaves aplicadas (0.5x, flagship feel). Reinicie apps para sentir efeito total."
 }
 
 cmd_dry_run() {
@@ -640,6 +691,39 @@ cmd_log_clear() {
 }
 
 # ------------------------------------------------------------
+# game handlers (wrappers)
+# ------------------------------------------------------------
+cmd_game_add() {
+  _ga_p="$1"
+  if [ -z "$_ga_p" ]; then _err "informe o pacote"; return 1; fi
+  if gt_manual_add "$_ga_p"; then _ok "jogo adicionado: $_ga_p"; else _err "falha ao adicionar (nome inválido?)"; fi
+}
+
+cmd_game_remove() {
+  _gr_p="$1"
+  if [ -z "$_gr_p" ]; then _err "informe o pacote"; return 1; fi
+  if gt_manual_remove "$_gr_p"; then _ok "jogo removido: $_gr_p"; else _err "falha ao remover"; fi
+}
+
+cmd_game_start() {
+  _gs_p="$1"
+  if [ -z "$_gs_p" ]; then _err "informe o pacote"; return 1; fi
+  if gt_game_start "$_gs_p"; then _ok "sessão de jogo iniciada: $_gs_p"; else _err "falha ao iniciar sessão"; fi
+}
+
+cmd_game_stop() {
+  gt_game_stop
+  _ok "sessão de jogo encerrada"
+}
+
+cmd_game_aot() {
+  _ga_p="$1"
+  [ -n "$_ga_p" ] || _ga_p="$(cat "$HR_DATA/active_game.txt" 2>/dev/null)"
+  if [ -z "$_ga_p" ]; then _err "nenhum jogo ativo/informado"; return 1; fi
+  if gt_aot_compile "$_ga_p"; then _ok "AOT compilado: $_ga_p"; else _err "falha no AOT (pode não ser suportado)"; fi
+}
+
+# ------------------------------------------------------------
 # dispatch
 # ------------------------------------------------------------
 _cmd_main() {
@@ -672,6 +756,7 @@ _cmd_main() {
     optimize) cmd_optimize "$@" ;;
     dns) cmd_dns "$@" ;;
     anim) cmd_anim "$@" ;;
+    smooth_ui) cmd_smooth_ui "$@" ;;
     dry_run) cmd_dry_run "$@" ;;
     server_set) cmd_server_set "$@" ;;
     server_check_version) cmd_server_check_version "$@" ;;

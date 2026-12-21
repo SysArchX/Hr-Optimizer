@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.8
+- Fixed KernelSU action button: `action.sh` now shows module status (no broken Activity launch).
+- Fixed WebUI `init failed`: rewrote `webroot/app.js` with robust KernelSU/MMRL bridge handling, protocol parsing, and error UI.
+- Rebuilt WebUI interface (clean dark layout, smooth tab transitions, skeleton loaders, toasts, responsive cards).
+- Added missing WebUI handlers in `common/webui.sh` (`game_add/remove/start/stop/aot`) and profile aliases (`powersave`/`gaming`).
+- Added "Smooth UI (flagship feel)" action: sets animation scales to 0.5x, re-enables animations, and tries max refresh rate (best-effort).
+- Improved logs/telemetry rendering and general UX polish.
+
 ## v1.0.7
 - KernelSU/Magisk update support: `updateJson` in `module.prop` pointing to `update.json`, so the manager shows the update button when a new release is published.
 - `update.json` contains version, versionCode, zipUrl and changelog for the latest release.

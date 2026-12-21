@@ -1,42 +1,63 @@
 #!/system/bin/sh
-# ============================================================
 # Hr-Optimizer - action.sh
-# Status summary; attempts to open the WebUI if possible.
-# ============================================================
+# Executado pelo botão "Ação" do KernelSU/Magisk.
+# Mostra status rápido do módulo (não abre WebUI).
 
-MODDIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
-. "$MODDIR/common/functions.sh"
-hr_init_dirs
+MODDIR="${0%/*}"
+[ -d "$MODDIR" ] || MODDIR="/data/adb/modules/hr_optimizer"
 
-if [ -f "$MODDIR/common/oem_profiles.sh" ]; then
-  . "$MODDIR/common/oem_profiles.sh"
-fi
-
-_banner() {
-  printf 'Hr-Optimizer - status\n'
-}
-
-_banner
-
-detect_oem
-printf 'oem family: %s\n' "${OEM_FAMILY:-unknown}"
-printf 'oem key: %s\n' "${OEM_KEY:-unknown}"
-printf 'oem ui: %s\n' "${OEM_UI:-unknown}"
-printf 'android: %s\n' "$(prop_get ro.build.version.release 2>/dev/null)"
-printf 'profile: %s\n' "$(cfg_get profile balanced)"
-printf 'boot_profile: %s\n' "$(cfg_get boot_profile balanced)"
-printf 'dry_run: %s\n' "$(cfg_get dry_run 0)"
-printf 'overdrive: %s\n' "$(cfg_get overdrive 0)"
-
-# Attempt to open the WebUI activity (best effort)
-if command -v am >/dev/null 2>&1; then
-  if am start -n com.lazaro.hr_optimizer/.MainActivity >/dev/null 2>&1; then
-    printf 'webui: aberta via am start\n'
-  else
-    printf 'webui: nao foi possivel abrir automaticamente; abra manualmente o index.html\n'
-  fi
+# Carrega helpers se disponíveis (não falha se ausente)
+if [ -f "$MODDIR/common/functions.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$MODDIR/common/functions.sh"
+  hr_init_dirs 2>/dev/null || true
 else
-  printf 'webui: abra manualmente webroot/index.html\n'
+  HR_DATA="/data/adb/hr-optimizer"
+  mkdir -p "$HR_DATA" 2>/dev/null || true
 fi
 
+echo "Hr-Optimizer"
+echo "============"
+echo ""
+
+# Versão
+_ver=""
+if [ -f "$MODDIR/module.prop" ]; then
+  _ver="$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | head -n1 | cut -d= -f2-)"
+fi
+[ -n "$_ver" ] && echo "Versão: $_ver"
+
+# Status
+if [ -f "$MODDIR/disable" ] || [ -f "$MODDIR/remove" ]; then
+  echo "Status: desativado"
+elif [ -f "$HR_DATA/.booting" ]; then
+  echo "Status: aguardando boot"
+else
+  echo "Status: ativo"
+fi
+
+# Perfil
+_profile="balanced"
+if [ -f "$HR_DATA/config.conf" ]; then
+  _p="$(grep '^profile=' "$HR_DATA/config.conf" 2>/dev/null | tail -n1 | cut -d= -f2-)"
+  [ -n "$_p" ] && _profile="$_p"
+fi
+echo "Perfil: $_profile"
+
+# OEM rápido
+_brand="$(getprop ro.product.brand 2>/dev/null)"
+_model="$(getprop ro.product.model 2>/dev/null)"
+_android="$(getprop ro.build.version.release 2>/dev/null)"
+[ -n "$_brand" ] || _brand="unknown"
+[ -n "$_model" ] || _model="unknown"
+echo "Dispositivo: $_brand $_model (Android ${_android:-?})"
+
+# Última aplicação
+if [ -f "$HR_DATA/last_apply" ]; then
+  _la="$(cat "$HR_DATA/last_apply" 2>/dev/null | tr -d '\r\n')"
+  [ -n "$_la" ] && echo "Última aplicação: $_la"
+fi
+
+echo ""
+echo "Abra a WebUI pelo botão WebUI do KernelSU."
 exit 0
