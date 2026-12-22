@@ -26,60 +26,92 @@
         return;
       }
       var done = false;
+      var timer = null;
       function finish(errno, stdout, stderr) {
         if (done) return;
         done = true;
-        // KernelSU callback can return string as 2nd arg; handle unusual shapes
-        resolve({ errno: errno || 0, stdout: String(stdout || ''), stderr: String(stderr || '') });
+        if (timer) clearTimeout(timer);
+        var out = (stdout == null) ? '' : String(stdout);
+        var err = (stderr == null) ? '' : String(stderr);
+        var code = (typeof errno === 'number') ? errno : (parseInt(errno, 10) || 0);
+        resolve({ errno: code, stdout: out, stderr: err });
       }
-      var timer = setTimeout(function () {
-        finish(1, '', 'timeout');
-      }, timeoutMs);
+      timer = setTimeout(function () { finish(1, '', 'timeout'); }, timeoutMs);
 
+      function fromObj(x) {
+        if (x && typeof x === 'object') {
+          var code = (x.errno !== undefined) ? x.errno : (x.code !== undefined ? x.code : 0);
+          var out = (x.stdout !== undefined) ? x.stdout : (x.output !== undefined ? x.output : '');
+          var err = (x.stderr !== undefined) ? x.stderr : (x.error !== undefined ? x.error : '');
+          finish(code, out, err);
+          return true;
+        }
+        if (typeof x === 'string') { finish(0, x, ''); return true; }
+        return false;
+      }
       function handleResult(r) {
         if (r && typeof r === 'object' && typeof r.then === 'function') {
           r.then(function (x) {
-            if (typeof x === 'string') finish(0, x, '');
-            else if (x && typeof x === 'object') finish(x.errno || x.code || 0, x.stdout || '', x.stderr || '');
-            else finish(0, String(x == null ? '' : x), '');
-          }).catch(function (err) { finish(1, '', String(err)); });
+            if (!fromObj(x)) finish(0, x == null ? '' : String(x), '');
+          }).catch(function (e) { finish(1, '', String(e && e.message ? e.message : e)); });
           return true;
         }
-        if (typeof r === 'string') { finish(0, r, ''); return true; }
-        if (r && typeof r === 'object' && (r.stdout !== undefined || r.stderr !== undefined)) {
-          finish(r.errno || r.code || 0, r.stdout || '', r.stderr || '');
-          return true;
-        }
-        return false;
+        return fromObj(r);
       }
 
+      // 1) Modern KernelSU: ksu.exec(cmd) or ksu.exec(cmd, options) returning Promise/{errno,stdout,stderr}
+      try {
+        var r1 = b.api.exec(cmd);
+        if (handleResult(r1)) return;
+        // If undefined, some implementations are callback-only; fall through to callback style below
+      } catch (e1) {
+        // ignore and try callback styles
+      }
+
+      // 2) Callback style: ksu.exec(cmd, "{}", "cbName") or ksu.exec(cmd, {}, cb)
       try {
         var cbName = '__hr_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-        var cbInvoked = false;
-        window[cbName] = function (code, stdout, stderr) {
-          cbInvoked = true;
+        window[cbName] = function (a, b2, c) {
           try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-          clearTimeout(timer);
-          // KernelSU passes (errno, stdout, stderr); tolerate (stdout) only.
-          if (typeof stdout === 'undefined' && typeof code === 'string') finish(0, code, '');
-          else if (typeof code === 'string' && typeof stdout === 'string' && typeof stderr === 'undefined') finish(0, code, stdout);
-          else finish(code, stdout, stderr);
-        };
-        var ret = b.api.exec(cmd, JSON.stringify({}), cbName);
-        if (handleResult(ret)) return;
-        // If exec returned undefined, wait for callback (KernelSU standard)
-        // but if it never calls back, timeout resolves.
-      } catch (e) {
-        // Fallback: try simple call
-        try {
-          var r2 = b.api.exec(cmd);
-          if (!handleResult(r2)) {
-            clearTimeout(timer);
-            finish(1, '', String(e));
+          // Common: (errno, stdout, stderr)
+          if (typeof c !== 'undefined' || typeof b2 !== 'undefined') {
+            // Some implementations swap args; detect
+            if (typeof a === 'number' || (typeof a === 'string' && /^-?\d+$/.test(a))) {
+              finish(a, b2, c);
+            } else {
+              // (stdout, stderr) or (stdout)
+              finish(0, a, b2);
+            }
+            return;
           }
-        } catch (e2) {
-          clearTimeout(timer);
-          finish(1, '', String(e2));
+          // Single arg
+          if (fromObj(a)) return;
+          finish(0, a == null ? '' : String(a), '');
+        };
+
+        var r2;
+        try {
+          r2 = b.api.exec(cmd, JSON.stringify({}), cbName);
+        } catch (e2a) {
+          try {
+            r2 = b.api.exec(cmd, {}, window[cbName]);
+          } catch (e2b) {
+            r2 = undefined;
+          }
+        }
+        if (handleResult(r2)) {
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          return;
+        }
+        // wait for callback
+        return;
+      } catch (e3) {
+        // 3) Last resort
+        try {
+          var r3 = b.api.exec(cmd);
+          if (!handleResult(r3)) finish(1, '', 'exec retornou vazio');
+        } catch (e4) {
+          finish(1, '', String(e4 && e4.message ? e4.message : e4));
         }
       }
     });
@@ -288,16 +320,34 @@
 
   // ---------- actions ----------
   function refreshAll() {
-    return run(['init']).then(function (p) {
-      if (p.status !== 'ok') throw new Error(p.error || 'init falhou');
+    var initRes = null;
+    return run(['init'], 20000).then(function (p) {
+      initRes = p;
+      if (p.status !== 'ok') {
+        var msg = p.error || p.err || 'init falhou';
+        var e = new Error(msg);
+        // Attach raw details for diagnostics
+        var raw = p._raw || {};
+        var detail = 'errno=' + (raw.errno != null ? raw.errno : '?');
+        if (raw.stderr) detail += ' stderr=' + String(raw.stderr).slice(0,180);
+        if (raw.stdout) detail += ' stdout=' + String(raw.stdout).slice(0,180);
+        e._detail = detail;
+        throw e;
+      }
       renderInit(p);
-      return run(['telemetry']);
+      return run(['telemetry'], 15000);
     }).then(function (t) {
-      if (t.status === 'ok') renderTelemetry(t);
+      if (t && t.status === 'ok') renderTelemetry(t);
       return loadGames();
     }).catch(function (e) {
       toast('Erro: ' + (e && e.message ? e.message : String(e)), 'err');
-      showFatal(e);
+      // show fatal with detail
+      var errObj = (e && typeof e === 'object') ? e : { message: String(e) };
+      if (!errObj._detail && initRes && initRes._raw) {
+        var raw = initRes._raw;
+        errObj._detail = 'errno=' + (raw.errno != null ? raw.errno : '?') + (raw.stderr ? ' stderr=' + String(raw.stderr).slice(0,180) : '') + (raw.stdout ? ' stdout=' + String(raw.stdout).slice(0,180) : '');
+      }
+      showFatal(errObj);
     });
   }
 
@@ -310,10 +360,14 @@
   function showFatal(e) {
     var box = $('fatal');
     if (!box) return;
+    var msg = (e && e.message) ? e.message : String(e);
+    var detail = '';
+    if (e && e._detail) detail = e._detail;
     box.style.display = 'block';
     box.innerHTML = '<div class="fatal-title">Falha ao inicializar</div>' +
-      '<div class="fatal-msg">' + esc((e && e.message) ? e.message : String(e)) + '</div>' +
-      '<div class="fatal-msg muted small">Verifique se o módulo está instalado e se a WebUI foi aberta pelo KernelSU/Magisk (botão WebUI do módulo).</div>' +
+      '<div class="fatal-msg">' + esc(msg) + '</div>' +
+      (detail ? '<div class="fatal-msg muted small mono">' + esc(detail) + '</div>' : '') +
+      '<div class="fatal-msg muted small">Verifique se o módulo está instalado e se a WebUI foi aberta pelo KernelSU/Magisk (botão WebUI do módulo). Se o erro persistir, abra a aba Logs após tentar novamente.</div>' +
       '<button class="btn primary" id="btn-retry">Tentar novamente</button>';
     var r = $('btn-retry');
     if (r) r.addEventListener('click', function () { box.style.display='none'; refreshAll(); });

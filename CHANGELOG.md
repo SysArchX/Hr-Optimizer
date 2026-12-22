@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2
+- Fixed WebUI initialization failure on some KernelSU versions (`exit 0` / empty callback handling) by hardening the JS bridge (promise + callback + return-value support, better error normalization).
+- Added diagnostic details on init failure screen to make future troubleshooting easier.
+
 ## v1.1.1
 - Installer now explains the `balanced` profile in clear language (CPU/VM/IO behavior, no debloat/data loss, reversible via WebUI) before asking for Vol+ / Vol-.
 - Installer default is explicitly safe: no profile applied on timeout (Vol- equivalent), and users can choose any profile later in the WebUI.
